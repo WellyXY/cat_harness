@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#e94c2b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink);
+    font-family:'PP Editorial New', 'Times New Roman', Georgia, serif;
+    overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', Inter, sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; padding:4px 8px; }
+  .reset:hover { color:var(--ink); }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#121212; }
+  .surface {
+    position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 80px),
+      radial-gradient(ellipse at 50% 100%, #1a1a1a 0%, #050505 70%);
+  }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); line-height:0.98; letter-spacing:-0.02em; z-index:2; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .slammable {
+    position:absolute; left:50%; top:50%;
+    width:62%; aspect-ratio:3/4;
+    transform:translate(-50%, -50%);
+    border-radius:14px; overflow:hidden;
+    box-shadow:0 30px 60px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.35);
+    cursor:grab; will-change:transform;
+    transition:box-shadow 200ms ease;
+  }
+  .slammable:active { cursor:grabbing; }
+  .slammable svg, .slammable img { width:100%; height:100%; display:block; object-fit:cover; }
+  .impact-ring {
+    position:absolute; left:50%; top:50%;
+    width:0; height:0;
+    border-radius:50%;
+    box-shadow:0 0 0 2px rgba(233,76,43,0.5);
+    transform:translate(-50%, -50%);
+    pointer-events:none; opacity:0;
+  }
+  .stage.slammed .impact-ring {
+    animation:ringOut 700ms cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  @keyframes ringOut {
+    0% { width:0; height:0; opacity:1; box-shadow:0 0 0 6px rgba(233,76,43,0.85); }
+    100% { width:240vmin; height:240vmin; opacity:0; box-shadow:0 0 0 1px rgba(233,76,43,0); }
+  }
+  .stage.slammed .canvas { animation:shake 320ms steps(8); }
+  @keyframes shake {
+    0%,100% { transform:translate(0,0); }
+    20% { transform:translate(-6px, 4px); }
+    40% { transform:translate(8px, -3px); }
+    60% { transform:translate(-4px, -5px); }
+    80% { transform:translate(5px, 3px); }
+  }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', Inter, sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+  .surface-tag { position:absolute; left:22px; bottom:18px; font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:rgba(255,255,255,0.18); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Slam</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <div class="surface"></div>
+      <h1 class="title">{{title}}</h1>
+      <div class="slammable" id="card">{{slam_image}}</div>
+      <div class="impact-ring"></div>
+      <span class="surface-tag">{{surface_label}}</span>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const stage = document.getElementById('stage'), card = document.getElementById('card'), canvas = document.getElementById('canvas');
+  let dragging=false, sx=0, sy=0, lastY=0, lastT=0, vy=0;
+  function start(e){ if (stage.classList.contains('slammed')) return; dragging=true; sx=e.clientX; sy=e.clientY; lastY=sy; lastT=performance.now(); card.style.transition='none'; }
+  function move(e){ if(!dragging) return; const dx=e.clientX-sx, dy=e.clientY-sy;
+    const t=performance.now(); vy = (e.clientY - lastY) / Math.max(t - lastT, 1) * 16; lastY=e.clientY; lastT=t;
+    card.style.transform=`translate(calc(-50% + ${dx*0.6}px), calc(-50% + ${dy*0.7}px)) rotate(${dx*0.04}deg)`; }
+  function end(){
+    if(!dragging) return; dragging=false;
+    if (vy > 5) { slam(); }
+    else { card.style.transition='transform 280ms cubic-bezier(.2,.8,.2,1.1)'; card.style.transform='translate(-50%,-50%)'; }
+  }
+  function slam(){
+    stage.classList.add('slammed');
+    card.style.transition='transform 120ms cubic-bezier(.4,.1,.7,1)';
+    card.style.transform='translate(-50%, -42%) scale(1.04)';
+    setTimeout(()=>{ card.style.transition='transform 240ms cubic-bezier(.2,.8,.2,1)'; card.style.transform='translate(-50%, -50%) scale(1)'; }, 120);
+    if (navigator.vibrate) navigator.vibrate([14, 22, 8]);
+    // <!-- catnip:hook name="onSlam" -->
+    window.dispatchEvent(new CustomEvent('catnip:slam'));
+  }
+  function reset(){ stage.classList.remove('slammed'); card.style.transition='transform 220ms ease'; card.style.transform='translate(-50%,-50%)'; }
+  card.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  document.getElementById('reset').addEventListener('click', reset);
+  document.addEventListener('keydown', e => { if (e.code==='Space' && !stage.classList.contains('slammed')) { vy=20; slam(); }});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#d62828; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:3; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .document { position:absolute; inset:0; }
+  .document svg, .document img { width:100%; height:100%; object-fit:cover; display:block; }
+  .stamper {
+    position:absolute; left:50%; top:50%;
+    width:180px; height:180px;
+    transform:translate(-50%, -50%) translateY(-20%) scale(1);
+    transition:transform 220ms cubic-bezier(.3,.6,.4,1.2);
+    pointer-events:none; z-index:4;
+  }
+  .stamper-body {
+    position:absolute; left:50%; top:0; transform:translateX(-50%);
+    width:40px; height:120px; border-radius:6px 6px 8px 8px;
+    background:linear-gradient(180deg, #2a2520 0%, #0e0c09 100%);
+    box-shadow:0 8px 22px rgba(0,0,0,0.5);
+  }
+  .stamper-head {
+    position:absolute; left:50%; bottom:-2px; transform:translateX(-50%);
+    width:148px; height:60px; border-radius:6px;
+    background:radial-gradient(ellipse at center, #b2261a, #6a1810);
+    display:grid; place-items:center;
+    font-family:'PP Neue Montreal', sans-serif; font-weight:700;
+    font-size:22px; letter-spacing:0.18em; color:rgba(255,240,235,0.95);
+    text-transform:uppercase;
+    box-shadow:inset 0 2px 4px rgba(255,255,255,0.18), inset 0 -4px 8px rgba(0,0,0,0.4);
+  }
+  .stage.pressing .stamper { transform:translate(-50%, -50%) translateY(0%) scale(1.04); }
+  .impression {
+    position:absolute; transform:translate(-50%, -50%) rotate(var(--rot, -6deg));
+    width:148px; height:60px; border-radius:6px;
+    border:3px solid rgba(214,40,40,0.75);
+    color:rgba(214,40,40,0.85);
+    display:grid; place-items:center;
+    font-family:'PP Neue Montreal', sans-serif; font-weight:700;
+    font-size:22px; letter-spacing:0.18em; text-transform:uppercase;
+    pointer-events:none; z-index:5;
+    opacity:0;
+    mix-blend-mode:multiply;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(214,40,40,0.05) 0%, transparent 60%),
+      radial-gradient(circle at 70% 60%, rgba(214,40,40,0.08) 0%, transparent 60%);
+    animation:impress 540ms cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  @keyframes impress {
+    0% { opacity:0; transform:translate(-50%, -50%) rotate(var(--rot, -6deg)) scale(1.35); filter:blur(4px); }
+    20% { opacity:1; transform:translate(-50%, -50%) rotate(var(--rot, -6deg)) scale(1.08); filter:blur(0px); }
+    100% { opacity:0.92; transform:translate(-50%, -50%) rotate(var(--rot, -6deg)) scale(1); filter:blur(0); }
+  }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Stamp</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="document">{{document_image}}</div>
+      <div class="stamper" id="stamper">
+        <div class="stamper-body"></div>
+        <div class="stamper-head">{{stamp_glyph}}</div>
+      </div>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const stage=document.getElementById('stage'), canvas=document.getElementById('canvas'), stamper=document.getElementById('stamper');
+  const GLYPH = `{{stamp_glyph}}`;
+  function down(e){
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    stamper.style.left = (x / rect.width * 100) + '%';
+    stamper.style.top = (y / rect.height * 100) + '%';
+    stage.classList.add('pressing');
+  }
+  function up(e){
+    if (!stage.classList.contains('pressing')) return;
+    stage.classList.remove('pressing');
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const mark = document.createElement('div');
+    mark.className = 'impression';
+    mark.style.left = (x / rect.width * 100) + '%';
+    mark.style.top = (y / rect.height * 100) + '%';
+    mark.style.setProperty('--rot', (Math.random() * 16 - 8 - 6) + 'deg');
+    mark.textContent = GLYPH;
+    canvas.appendChild(mark);
+    if (navigator.vibrate) navigator.vibrate([16, 24, 6]);
+    // <!-- catnip:hook name="onStamp" -->
+    window.dispatchEvent(new CustomEvent('catnip:stamp'));
+  }
+  canvas.addEventListener('pointerdown', down);
+  window.addEventListener('pointerup', up);
+  document.getElementById('reset').addEventListener('click', () => canvas.querySelectorAll('.impression').forEach(n => n.remove()));
+})();
+</script>
+</body>
+</html>

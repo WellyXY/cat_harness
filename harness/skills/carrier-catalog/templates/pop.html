@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root {
+    --ink: #f6f3ec;
+    --ink-mute: rgba(246, 243, 236, 0.55);
+    --bg: #0a0907;
+    --accent: #ff3b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'PP Editorial New', 'Times New Roman', Georgia, serif;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .stage { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
+  .header { padding: 18px 22px 6px; display: flex; align-items: baseline; justify-content: space-between; z-index: 3; }
+  .eyebrow {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-mute);
+  }
+  .count {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 12px; color: var(--ink-mute); letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+  .canvas {
+    position: relative;
+    margin: 4px 22px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111;
+    cursor: pointer;
+  }
+  .base {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .title {
+    position: absolute; left: 22px; right: 22px; top: 24px;
+    font-size: clamp(28px, 7.5vw, 42px);
+    line-height: 0.98; letter-spacing: -0.02em;
+    z-index: 2; text-shadow: 0 2px 18px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+  .pop {
+    position: absolute;
+    transform: translate(-50%, -50%) scale(0.4);
+    font-size: 56px;
+    pointer-events: none;
+    opacity: 0;
+    animation: popFloat 900ms cubic-bezier(.18,.74,.36,1) forwards;
+    filter: drop-shadow(0 4px 18px rgba(255,59,107,0.55));
+    will-change: transform, opacity;
+  }
+  @keyframes popFloat {
+    0%   { transform: translate(-50%, -50%) scale(0.3) rotate(var(--tilt, 0deg)); opacity: 0; }
+    18%  { transform: translate(-50%, -120%) scale(1.25) rotate(var(--tilt, 0deg)); opacity: 1; }
+    100% { transform: translate(-50%, -360%) scale(0.9) rotate(var(--tilt, 0deg)); opacity: 0; }
+  }
+  .footer { padding: 12px 22px 22px; text-align: center; z-index: 3; }
+  .caption {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 13px; letter-spacing: 0.06em; color: var(--ink-mute);
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <header class="header">
+      <span class="eyebrow">Catnip · Pop</span>
+      <span class="count" id="count">0</span>
+    </header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="base">{{base_image}}</div>
+    </main>
+    <footer class="footer">
+      <div class="caption">{{caption}}</div>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const countEl = document.getElementById('count');
+  const glyph = `{{pop_glyph}}`;
+  let count = 0;
+
+  function spawnPop(x, y) {
+    const el = document.createElement('div');
+    el.className = 'pop';
+    el.textContent = glyph;
+    const tilt = (Math.random() * 30 - 15) | 0;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.setProperty('--tilt', tilt + 'deg');
+    canvas.appendChild(el);
+    if (navigator.vibrate) navigator.vibrate(6);
+    setTimeout(() => el.remove(), 950);
+    count++;
+    countEl.textContent = count;
+    // <!-- catnip:hook name="onPop" -->
+    window.dispatchEvent(new CustomEvent('catnip:pop', { detail: { count } }));
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    spawnPop(e.clientX - rect.left, e.clientY - rect.top);
+  });
+})();
+</script>
+</body>
+</html>

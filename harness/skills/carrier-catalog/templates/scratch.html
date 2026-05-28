@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#c9a24f; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .progress-pct { font-family:'PP Neue Montreal', sans-serif; font-size:12px; color:var(--ink-mute); letter-spacing:0.04em; font-variant-numeric:tabular-nums; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:4; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .reveal, .scratch-top { position:absolute; inset:0; }
+  .reveal svg, .reveal img, .scratch-top svg, .scratch-top img { width:100%; height:100%; object-fit:cover; display:block; }
+  .scratch-canvas { position:absolute; inset:0; z-index:2; touch-action:none; cursor:crosshair; }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Scratch</span><span class="progress-pct" id="pct">0%</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="reveal">{{reveal_image}}</div>
+      <div class="scratch-top" id="topwrap" style="display:none">{{scratch_top_image}}</div>
+      <canvas class="scratch-canvas" id="cv"></canvas>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), canvas = document.getElementById('canvas'), pct = document.getElementById('pct'), stage = document.getElementById('stage');
+  const ctx = cv.getContext('2d');
+  let drawing=false, last=null, revealed=false;
+  const RADIUS = 36;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    cv.width = r.width * (window.devicePixelRatio||1);
+    cv.height = r.height * (window.devicePixelRatio||1);
+    cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
+    ctx.setTransform(devicePixelRatio||1, 0, 0, devicePixelRatio||1, 0, 0);
+    paintTop();
+  }
+  function paintTop() {
+    // render the scratch_top SVG into the canvas as a solid texture
+    const top = document.querySelector('.scratch-top svg');
+    if (top) {
+      const svg = new XMLSerializer().serializeToString(top);
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, cv.clientWidth, cv.clientHeight);
+      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    } else {
+      // fallback: gradient
+      const g = ctx.createLinearGradient(0, 0, cv.clientWidth, cv.clientHeight);
+      g.addColorStop(0, '#3a2a14'); g.addColorStop(1, '#0a0907');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight);
+    }
+  }
+  function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function erase(a, b) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = RADIUS * 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.restore();
+  }
+  function start(e) { if (revealed) return; drawing=true; last=pos(e); erase(last, last); }
+  function move(e) { if (!drawing) return; const p = pos(e); erase(last, p); last = p; measure(); }
+  function end() { drawing=false; last=null; measure(); }
+  function measure() {
+    const img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    let cleared = 0;
+    for (let i = 3; i < img.length; i += 4 * 16) if (img[i] === 0) cleared++;
+    const total = img.length / (4 * 16);
+    const p = cleared / total;
+    pct.textContent = Math.round(p * 100) + '%';
+    if (p > 0.55 && !revealed) reveal();
+  }
+  function reveal() {
+    revealed=true;
+    cv.style.transition = 'opacity 600ms ease'; cv.style.opacity = '0';
+    if (navigator.vibrate) navigator.vibrate(10);
+    // <!-- catnip:hook name="onReveal" -->
+    window.dispatchEvent(new CustomEvent('catnip:scratch:revealed'));
+  }
+  function reset() { revealed=false; cv.style.transition='none'; cv.style.opacity='1'; paintTop(); pct.textContent='0%'; }
+
+  cv.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  window.addEventListener('resize', resize);
+  document.getElementById('reset').addEventListener('click', reset);
+  resize();
+})();
+</script>
+</body>
+</html>

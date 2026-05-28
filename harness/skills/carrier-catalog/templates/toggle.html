@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#3acb78; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:3; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .layer { position:absolute; inset:0; transition:opacity 380ms ease, filter 380ms ease; }
+  .layer svg, .layer img { width:100%; height:100%; display:block; object-fit:cover; }
+  .layer.off { opacity:1; filter:saturate(0.55) brightness(0.7); }
+  .layer.on { opacity:0; filter:saturate(1.15) brightness(1.05); }
+  .stage.on .layer.off { opacity:0; }
+  .stage.on .layer.on { opacity:1; }
+  .label {
+    position:absolute; left:50%; bottom:108px; transform:translateX(-50%);
+    font-family:'PP Neue Montreal', sans-serif; font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--ink-mute); z-index:4;
+  }
+  .switch {
+    position:absolute; left:50%; bottom:40px; transform:translateX(-50%);
+    width:96px; height:54px; border-radius:99px;
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16);
+    display:flex; align-items:center; padding:5px;
+    cursor:pointer; z-index:4;
+    transition:background 320ms ease, border-color 320ms ease;
+  }
+  .switch .knob {
+    width:42px; height:42px; border-radius:50%;
+    background:#f6f3ec; box-shadow:0 4px 10px rgba(0,0,0,0.35);
+    transform:translateX(0); transition:transform 380ms cubic-bezier(.4,1.5,.5,1), background 320ms ease;
+  }
+  .switch .fill {
+    position:absolute; inset:0; border-radius:99px; background:var(--accent);
+    clip-path:circle(0% at 24px 27px); transition:clip-path 420ms cubic-bezier(.2,.8,.2,1);
+    z-index:-1;
+  }
+  .switch { position:relative; isolation:isolate; }
+  .stage.on .switch .knob { transform:translateX(42px); background:#fff; }
+  .stage.on .switch .fill { clip-path:circle(140% at 24px 27px); }
+  .stage.on .switch { border-color:transparent; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Toggle</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="layer off">{{off_image}}</div>
+      <div class="layer on">{{on_image}}</div>
+      <div class="label" id="label">{{off_label}}</div>
+      <button class="switch" id="sw" type="button" aria-pressed="false"><div class="fill"></div><div class="knob"></div></button>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const stage=document.getElementById('stage'), sw=document.getElementById('sw'), label=document.getElementById('label');
+  const OFF=`{{off_label}}`, ON=`{{on_label}}`;
+  function flip(){
+    const isOn = stage.classList.toggle('on');
+    sw.setAttribute('aria-pressed', isOn);
+    label.textContent = isOn ? ON : OFF;
+    if (navigator.vibrate) navigator.vibrate(isOn ? 10 : 6);
+    // <!-- catnip:hook name="onToggle" -->
+    window.dispatchEvent(new CustomEvent('catnip:toggle', { detail: { on: isOn } }));
+  }
+  sw.addEventListener('click', flip);
+  document.getElementById('reset').addEventListener('click', ()=>{ stage.classList.remove('on'); label.textContent=OFF; sw.setAttribute('aria-pressed','false'); });
+  document.addEventListener('keydown', e => { if (e.code==='Space') { e.preventDefault(); flip(); }});
+})();
+</script>
+</body>
+</html>

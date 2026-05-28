@@ -1,0 +1,26 @@
+# macOS junk
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Per-run trace artifacts — transient state, regenerated on each pipeline run.
+# Includes intake-log.jsonl which may contain private dialogue. Don't commit.
+.catnip/runs/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Environment / secrets
+.env
+.env.*
+!.env.example

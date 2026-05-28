@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>黃金獻祭</title>
+<style>
+  :root {
+    --hold-ms: 1400;
+    --ink: #f6f3ec;
+    --ink-mute: rgba(246, 243, 236, 0.55);
+    --bg: #0a0907;
+    --accent: #c9a24f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'PP Editorial New', 'Times New Roman', Georgia, serif;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  .stage {
+    position: fixed; inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    --progress: 0;
+  }
+  .header {
+    padding: 18px 22px 6px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    z-index: 3;
+  }
+  .eyebrow {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .reset {
+    border: none; background: transparent; color: var(--ink-mute);
+    font-family: inherit; font-size: 13px; letter-spacing: 0.04em;
+    cursor: pointer; padding: 4px 8px;
+  }
+  .reset:hover { color: var(--ink); }
+  .canvas {
+    position: relative;
+    margin: 4px 22px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111;
+  }
+  .layer {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .layer.before {
+    filter:
+      saturate(calc(1 - var(--progress) * 0.85))
+      brightness(calc(1 - var(--progress) * 0.35))
+      contrast(calc(1 + var(--progress) * 0.1));
+    transition: filter 60ms linear;
+  }
+  .layer.after {
+    opacity: var(--progress);
+    filter:
+      blur(calc((1 - var(--progress)) * 14px))
+      brightness(calc(0.55 + var(--progress) * 0.55))
+      contrast(calc(0.9 + var(--progress) * 0.25));
+    transform: scale(calc(1.04 - var(--progress) * 0.04));
+    transition: opacity 60ms linear, filter 60ms linear, transform 60ms linear;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(201,162,79, calc(var(--progress) * 0.55)) 0%, transparent 60%);
+    mix-blend-mode: screen;
+    opacity: calc(var(--progress) * 0.9);
+  }
+  .title {
+    position: absolute; left: 22px; right: 22px; top: 24px;
+    font-size: clamp(28px, 7.5vw, 42px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    z-index: 2;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+  .footer {
+    padding: 12px 22px 22px;
+    display: grid; gap: 10px;
+    z-index: 3;
+  }
+  .progress-track {
+    height: 2px;
+    background: rgba(246,243,236,0.12);
+    overflow: hidden;
+    border-radius: 1px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: calc(var(--progress) * 100%);
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(201,162,79,0.6);
+    transition: width 60ms linear;
+  }
+  .hint {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 13px; letter-spacing: 0.06em;
+    color: var(--ink-mute);
+    text-align: center;
+    transition: opacity 200ms ease;
+  }
+  .stage.complete .hint { opacity: 0; }
+  .release-hint {
+    position: absolute; left: 0; right: 0; bottom: 90px;
+    text-align: center;
+    font-family: 'PP Neue Montreal', Inter, sans-serif;
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 300ms ease 100ms;
+    pointer-events: none;
+  }
+  .stage.complete .release-hint { opacity: 1; }
+  .pulse {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(246,243,236, calc(var(--progress) * 0.18)) 0%, transparent 35%);
+    mix-blend-mode: overlay;
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header">
+      <span class="eyebrow">Catnip · Long Press</span>
+      <button class="reset" type="button" id="reset">Reset</button>
+    </header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">黃金獻祭</h1>
+      <div class="layer before"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6d3617"/>
+      <stop offset="55%" stop-color="#7d4029"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="6156"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · before_image</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Studio portrait of a 25-year-old East</tspan><tspan x="48" dy="36">Asian man, close-up from clavicle to</tspan><tspan x="48" dy="36">crown, looking directly into the lens</tspan><tspan x="48" dy="36">with a quiet, uncommitted expression.</tspan><tspan x="48" dy="36">Single overhead tungsten Fresnel at</tspan><tspan x="48" dy="36">50° camera-left, 1/4 CTO gel; hard rim</tspan><tspan x="48" dy="36">light from camera-right at shoulder</tspan><tspan x="48" dy="36">level; deep obsidian falloff on the</tspan><tspan x="48" dy="36">subject's camera-left side. 85mm f/1.4</tspan><tspan x="48" dy="36">on full-frame, very shallow depth of</tspan><tspan x="48" dy="36">field, focus locked on the inner eye.</tspan><tspan x="48" dy="36">Skin is matte warm umber, no specular</tspan><tspan x="48" dy="36">sheen. Hair tousled, natural. Plain</tspan><tspan x="48" dy="36">matte-black crew-neck t-shirt.</tspan><tspan x="48" dy="36">Near-black studio backdrop (#0a0907).</tspan><tspan x="48" dy="36">Wong Kar-wai stillness, Helmut Newton</tspan><tspan x="48" dy="36">tension. Anamorphic 1.55x with subtle</tspan><tspan x="48" dy="36">vertical lens flare from the rim. No</tspan><tspan x="48" dy="36">retouching. Archival cover quality.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      <div class="layer after"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#563a0f"/>
+      <stop offset="55%" stop-color="#566c25"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="6902"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · after_image</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Same composition, framing, and</tspan><tspan x="48" dy="36">lighting as the BEFORE plate — but the</tspan><tspan x="48" dy="36">subject is now a burnished bronze-gold</tspan><tspan x="48" dy="36">statue. Polished gilded bronze surface</tspan><tspan x="48" dy="36">(#c9a24f highlights, #5a3a14</tspan><tspan x="48" dy="36">mid-shadow, #1a0d04 in the deepest</tspan><tspan x="48" dy="36">folds), micro-scratches in recessed</tspan><tspan x="48" dy="36">planes, faint green-blue patina at</tspan><tspan x="48" dy="36">temples and clavicle hollow. Every</tspan><tspan x="48" dy="36">facial feature, every strand of hair,</tspan><tspan x="48" dy="36">every t-shirt fold preserved exactly —</tspan><tspan x="48" dy="36">skin texture is replaced by metal but</tspan><tspan x="48" dy="36">identity is intact. The Fresnel</tspan><tspan x="48" dy="36">catches the metal with hard specular</tspan><tspan x="48" dy="36">kicks on cheekbone, nose bridge,</tspan><tspan x="48" dy="36">clavicle. The rim light becomes an</tspan><tspan x="48" dy="36">intense molten gold edge that nearly</tspan><tspan x="48" dy="36">haloes the silhouette. Background</tspan><tspan x="48" dy="36">unchanged (#0a0907). Wong Kar-wai</tspan><tspan x="48" dy="36">stillness preserved. Anamorphic 1.55x.</tspan><tspan x="48" dy="36">Archival cover quality.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      <div class="glow"></div>
+      <div class="pulse"></div>
+      <div class="release-hint">已封存 · ENSHRINED</div>
+    </main>
+    <footer class="footer">
+      <div class="progress-track"><div class="progress-fill"></div></div>
+      <div class="hint">長按獻祭</div>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const resetBtn = document.getElementById('reset');
+  const HOLD_MS = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hold-ms')) || 1400;
+
+  let pressing = false;
+  let complete = false;
+  let startTime = 0;
+  let raf = null;
+
+  function setProgress(p) {
+    stage.style.setProperty('--progress', p.toFixed(4));
+  }
+
+  function tick() {
+    if (!pressing || complete) return;
+    const elapsed = performance.now() - startTime;
+    const p = Math.min(elapsed / HOLD_MS, 1);
+    setProgress(p);
+    if (p >= 1) {
+      complete = true;
+      pressing = false;
+      stage.classList.add('complete');
+      if (navigator.vibrate) navigator.vibrate([8, 40, 16]);
+      // <!-- catnip:hook name="onComplete" -->
+      window.dispatchEvent(new CustomEvent('catnip:longpress:complete'));
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start(e) {
+    if (complete) return;
+    pressing = true;
+    startTime = performance.now();
+    const rect = canvas.getBoundingClientRect();
+    const px = ((e.clientX ?? rect.left + rect.width / 2) - rect.left) / rect.width * 100;
+    const py = ((e.clientY ?? rect.top + rect.height / 2) - rect.top) / rect.height * 100;
+    canvas.style.setProperty('--px', px + '%');
+    canvas.style.setProperty('--py', py + '%');
+    tick();
+  }
+
+  function cancel() {
+    if (complete) return;
+    pressing = false;
+    cancelAnimationFrame(raf);
+    // ease progress back to 0
+    const startVal = parseFloat(getComputedStyle(stage).getPropertyValue('--progress')) || 0;
+    const releaseStart = performance.now();
+    const RELEASE_MS = 280;
+    function easeBack() {
+      const t = Math.min((performance.now() - releaseStart) / RELEASE_MS, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setProgress(startVal * (1 - eased));
+      if (t < 1) requestAnimationFrame(easeBack);
+    }
+    easeBack();
+  }
+
+  function reset() {
+    complete = false;
+    pressing = false;
+    stage.classList.remove('complete');
+    setProgress(0);
+  }
+
+  canvas.addEventListener('pointerdown', start);
+  window.addEventListener('pointerup', cancel);
+  window.addEventListener('pointercancel', cancel);
+  // Keyboard fallback: hold space
+  let keyDown = false;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !keyDown && !complete) {
+      keyDown = true;
+      start({ clientX: window.innerWidth/2, clientY: window.innerHeight/2 });
+    }
+  });
+  document.addEventListener('keyup', e => {
+    if (e.code === 'Space') { keyDown = false; cancel(); }
+  });
+
+  resetBtn.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

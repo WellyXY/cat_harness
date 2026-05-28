@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#5ad8ff; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink);
+    font-family:'PP Editorial New', Georgia, serif; overflow:hidden;
+    user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .reset:hover { color:var(--ink); }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); line-height:0.98; letter-spacing:-0.02em; z-index:2; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .scroller { position:absolute; inset:0; overflow:hidden; will-change:transform; }
+  .indicator {
+    position:absolute; top:14px; left:50%; transform:translateX(-50%) scale(0);
+    width:42px; height:42px; border-radius:50%;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.18);
+    display:grid; place-items:center; z-index:5;
+    transition:transform 200ms ease;
+    color:var(--accent);
+  }
+  .indicator .arrow { width:18px; height:18px; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg) translate(3px,-3px); transition:transform 200ms ease; }
+  .stage.threshold .indicator .arrow { transform:rotate(135deg); }
+  .stage.refreshing .indicator { animation:spin 800ms linear infinite; }
+  .stage.refreshing .indicator .arrow { border-color:var(--accent); }
+  @keyframes spin { to { transform:translateX(-50%) rotate(360deg); } }
+  .content { position:absolute; inset:0; }
+  .content svg, .content img { width:100%; height:100%; display:block; object-fit:cover; }
+  .refresh-token {
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(0.3);
+    opacity:0; pointer-events:none; z-index:6;
+    width:70%; aspect-ratio:1;
+    border-radius:18px; overflow:hidden;
+    box-shadow:0 20px 60px rgba(90,216,255,0.25);
+    transition:opacity 350ms ease, transform 500ms cubic-bezier(.2,.8,.2,1.1);
+  }
+  .refresh-token svg { width:100%; height:100%; }
+  .stage.refreshed .refresh-token { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Pull to Refresh</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="indicator" id="ind"><div class="arrow"></div></div>
+      <div class="scroller" id="scroller">
+        <div class="content">{{content_image}}</div>
+      </div>
+      <div class="refresh-token">{{refresh_token}}</div>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const stage=document.getElementById('stage'), scroller=document.getElementById('scroller'),
+    ind=document.getElementById('ind'), canvas=document.getElementById('canvas');
+  const THRESH = 90;
+  let dragging=false, startY=0, dy=0, refreshing=false;
+  function start(e){ if (refreshing) return; dragging=true; startY=e.clientY; }
+  function move(e){ if(!dragging || refreshing) return;
+    dy = Math.max(0, e.clientY - startY);
+    const rubber = dy < THRESH ? dy : THRESH + Math.sqrt(dy - THRESH) * 5;
+    scroller.style.transform = `translateY(${rubber}px)`;
+    const p = Math.min(rubber / THRESH, 1.2);
+    ind.style.transform = `translateX(-50%) scale(${p})`;
+    stage.classList.toggle('threshold', rubber >= THRESH);
+  }
+  function end(){ if(!dragging) return; dragging=false;
+    const rubber = parseFloat(scroller.style.transform.match(/-?\d+\.?\d*/)?.[0] || 0);
+    if (rubber >= THRESH) {
+      refreshing=true; stage.classList.add('refreshing');
+      scroller.style.transition='transform 280ms cubic-bezier(.2,.8,.2,1)';
+      scroller.style.transform='translateY(56px)';
+      if (navigator.vibrate) navigator.vibrate([8, 24, 8]);
+      setTimeout(complete, 1200);
+    } else {
+      scroller.style.transition='transform 320ms cubic-bezier(.2,.8,.2,1.1)';
+      scroller.style.transform='translateY(0)';
+      ind.style.transform='translateX(-50%) scale(0)';
+    }
+    setTimeout(()=>{ scroller.style.transition=''; }, 380);
+  }
+  function complete(){
+    refreshing=false; stage.classList.remove('refreshing','threshold');
+    stage.classList.add('refreshed');
+    scroller.style.transform='translateY(0)';
+    ind.style.transform='translateX(-50%) scale(0)';
+    if (navigator.vibrate) navigator.vibrate(12);
+    // <!-- catnip:hook name="onRefresh" -->
+    window.dispatchEvent(new CustomEvent('catnip:refresh'));
+  }
+  function reset(){ stage.classList.remove('refreshed','refreshing','threshold'); scroller.style.transform='translateY(0)'; ind.style.transform='translateX(-50%) scale(0)'; }
+  canvas.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.getElementById('reset').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

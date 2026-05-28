@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#5ad8ff; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:3; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .list {
+    position:absolute; inset:0;
+    display:grid; grid-auto-rows:1fr; gap:8px;
+    padding:80px 18px 24px;
+    will-change:transform;
+  }
+  .card { position:relative; border-radius:14px; overflow:hidden; background:#161616; box-shadow:0 12px 30px rgba(0,0,0,0.4); }
+  .card svg, .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <header class="header"><span class="eyebrow">Catnip · Rubber Band</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="list" id="list">
+        <div class="card">{{image_a}}</div>
+        <div class="card">{{image_b}}</div>
+        <div class="card">{{image_c}}</div>
+      </div>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const list=document.getElementById('list'), canvas=document.getElementById('canvas');
+  // Treat the list as an "already at boundary" element so any pull rubber-bands.
+  let dragging=false, sy=0, y=0, raf=null;
+  function start(e){ dragging=true; sy=e.clientY; cancelAnimationFrame(raf); list.style.transition='none'; }
+  function move(e){ if(!dragging) return;
+    const dy = e.clientY - sy;
+    // Rubber-band: sqrt damping in both directions
+    const damped = Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 8;
+    y = damped;
+    list.style.transform = `translateY(${y}px)`;
+  }
+  function end(){ if(!dragging) return; dragging=false;
+    // Spring back with overshoot
+    const startVal = y, startT = performance.now();
+    const DURATION = 720;
+    function spring(t) {
+      const k = (1 - t);
+      // damped sine
+      return startVal * Math.exp(-3 * t) * Math.cos(t * Math.PI * 2.4);
+    }
+    function tick(now){
+      const t = Math.min((now - startT) / DURATION, 1);
+      const v = spring(t);
+      list.style.transform = `translateY(${v}px)`;
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else { list.style.transform = 'translateY(0)'; y=0; if (navigator.vibrate) navigator.vibrate(4); }
+    }
+    raf = requestAnimationFrame(tick);
+    // <!-- catnip:hook name="onRebound" -->
+    window.dispatchEvent(new CustomEvent('catnip:rubberband'));
+  }
+  function reset(){ list.style.transition='transform 280ms ease'; list.style.transform='translateY(0)'; y=0; }
+  canvas.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.getElementById('reset').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

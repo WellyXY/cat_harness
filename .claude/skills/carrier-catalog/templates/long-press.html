@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root {
+    --hold-ms: 1400;
+    --ink: #f6f3ec;
+    --ink-mute: rgba(246, 243, 236, 0.55);
+    --bg: #0a0907;
+    --accent: #c9a24f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'PP Editorial New', 'Times New Roman', Georgia, serif;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  .stage {
+    position: fixed; inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    --progress: 0;
+  }
+  .header {
+    padding: 18px 22px 6px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    z-index: 3;
+  }
+  .eyebrow {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .reset {
+    border: none; background: transparent; color: var(--ink-mute);
+    font-family: inherit; font-size: 13px; letter-spacing: 0.04em;
+    cursor: pointer; padding: 4px 8px;
+  }
+  .reset:hover { color: var(--ink); }
+  .canvas {
+    position: relative;
+    margin: 4px 22px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111;
+  }
+  .layer {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .layer.before {
+    filter:
+      saturate(calc(1 - var(--progress) * 0.85))
+      brightness(calc(1 - var(--progress) * 0.35))
+      contrast(calc(1 + var(--progress) * 0.1));
+    transition: filter 60ms linear;
+  }
+  .layer.after {
+    opacity: var(--progress);
+    filter:
+      blur(calc((1 - var(--progress)) * 14px))
+      brightness(calc(0.55 + var(--progress) * 0.55))
+      contrast(calc(0.9 + var(--progress) * 0.25));
+    transform: scale(calc(1.04 - var(--progress) * 0.04));
+    transition: opacity 60ms linear, filter 60ms linear, transform 60ms linear;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(201,162,79, calc(var(--progress) * 0.55)) 0%, transparent 60%);
+    mix-blend-mode: screen;
+    opacity: calc(var(--progress) * 0.9);
+  }
+  .title {
+    position: absolute; left: 22px; right: 22px; top: 24px;
+    font-size: clamp(28px, 7.5vw, 42px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    z-index: 2;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+  .footer {
+    padding: 12px 22px 22px;
+    display: grid; gap: 10px;
+    z-index: 3;
+  }
+  .progress-track {
+    height: 2px;
+    background: rgba(246,243,236,0.12);
+    overflow: hidden;
+    border-radius: 1px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: calc(var(--progress) * 100%);
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(201,162,79,0.6);
+    transition: width 60ms linear;
+  }
+  .hint {
+    font-family: 'PP Neue Montreal', Inter, system-ui, sans-serif;
+    font-size: 13px; letter-spacing: 0.06em;
+    color: var(--ink-mute);
+    text-align: center;
+    transition: opacity 200ms ease;
+  }
+  .stage.complete .hint { opacity: 0; }
+  .release-hint {
+    position: absolute; left: 0; right: 0; bottom: 90px;
+    text-align: center;
+    font-family: 'PP Neue Montreal', Inter, sans-serif;
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 300ms ease 100ms;
+    pointer-events: none;
+  }
+  .stage.complete .release-hint { opacity: 1; }
+  .pulse {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(246,243,236, calc(var(--progress) * 0.18)) 0%, transparent 35%);
+    mix-blend-mode: overlay;
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header">
+      <span class="eyebrow">Catnip · Long Press</span>
+      <button class="reset" type="button" id="reset">Reset</button>
+    </header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="layer before">{{before_image}}</div>
+      <div class="layer after">{{after_image}}</div>
+      <div class="glow"></div>
+      <div class="pulse"></div>
+      <div class="release-hint">{{release_hint}}</div>
+    </main>
+    <footer class="footer">
+      <div class="progress-track"><div class="progress-fill"></div></div>
+      <div class="hint">{{hint}}</div>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const resetBtn = document.getElementById('reset');
+  const HOLD_MS = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hold-ms')) || 1400;
+
+  let pressing = false;
+  let complete = false;
+  let startTime = 0;
+  let raf = null;
+
+  function setProgress(p) {
+    stage.style.setProperty('--progress', p.toFixed(4));
+  }
+
+  function tick() {
+    if (!pressing || complete) return;
+    const elapsed = performance.now() - startTime;
+    const p = Math.min(elapsed / HOLD_MS, 1);
+    setProgress(p);
+    if (p >= 1) {
+      complete = true;
+      pressing = false;
+      stage.classList.add('complete');
+      if (navigator.vibrate) navigator.vibrate([8, 40, 16]);
+      // <!-- catnip:hook name="onComplete" -->
+      window.dispatchEvent(new CustomEvent('catnip:longpress:complete'));
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start(e) {
+    if (complete) return;
+    pressing = true;
+    startTime = performance.now();
+    const rect = canvas.getBoundingClientRect();
+    const px = ((e.clientX ?? rect.left + rect.width / 2) - rect.left) / rect.width * 100;
+    const py = ((e.clientY ?? rect.top + rect.height / 2) - rect.top) / rect.height * 100;
+    canvas.style.setProperty('--px', px + '%');
+    canvas.style.setProperty('--py', py + '%');
+    tick();
+  }
+
+  function cancel() {
+    if (complete) return;
+    pressing = false;
+    cancelAnimationFrame(raf);
+    // ease progress back to 0
+    const startVal = parseFloat(getComputedStyle(stage).getPropertyValue('--progress')) || 0;
+    const releaseStart = performance.now();
+    const RELEASE_MS = 280;
+    function easeBack() {
+      const t = Math.min((performance.now() - releaseStart) / RELEASE_MS, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setProgress(startVal * (1 - eased));
+      if (t < 1) requestAnimationFrame(easeBack);
+    }
+    easeBack();
+  }
+
+  function reset() {
+    complete = false;
+    pressing = false;
+    stage.classList.remove('complete');
+    setProgress(0);
+  }
+
+  canvas.addEventListener('pointerdown', start);
+  window.addEventListener('pointerup', cancel);
+  window.addEventListener('pointercancel', cancel);
+  // Keyboard fallback: hold space
+  let keyDown = false;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !keyDown && !complete) {
+      keyDown = true;
+      start({ clientX: window.innerWidth/2, clientY: window.innerHeight/2 });
+    }
+  });
+  document.addEventListener('keyup', e => {
+    if (e.code === 'Space') { keyDown = false; cancel(); }
+  });
+
+  resetBtn.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

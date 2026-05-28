@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#9d6bff; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:3; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .bg { position:absolute; inset:0; }
+  .bg svg, .bg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .target {
+    position:absolute; left:50%; top:55%; transform:translate(-50%,-50%);
+    width:96px; height:96px; border-radius:50%;
+    border:2px dashed rgba(255,255,255,0.35);
+    display:grid; place-items:center;
+    font-size:32px; color:rgba(255,255,255,0.55);
+    transition:transform 220ms cubic-bezier(.4,1.5,.5,1), border-color 200ms ease, background 200ms ease;
+  }
+  .target.hot { border-color:var(--accent); background:rgba(157,107,255,0.12); transform:translate(-50%,-50%) scale(1.08); }
+  .target.locked { border-style:solid; border-color:transparent; background:transparent; }
+  .draggable {
+    position:absolute; left:50%; top:22%; transform:translate(-50%,-50%);
+    width:84px; height:84px; border-radius:50%;
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.2);
+    display:grid; place-items:center;
+    font-size:36px; cursor:grab;
+    box-shadow:0 12px 30px rgba(0,0,0,0.45);
+    will-change:transform;
+    z-index:4;
+  }
+  .draggable:active { cursor:grabbing; }
+  .draggable.snapped { transition:transform 180ms cubic-bezier(.4,1.7,.4,1); box-shadow:0 0 30px rgba(157,107,255,0.5); border-color:var(--accent); }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <header class="header"><span class="eyebrow">Catnip · Snap</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="bg">{{target_image}}</div>
+      <div class="target" id="target">{{target_glyph}}</div>
+      <div class="draggable" id="drag">{{draggable_glyph}}</div>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const drag=document.getElementById('drag'), tgt=document.getElementById('target'), canvas=document.getElementById('canvas');
+  const SNAP = 56; // px radius
+  let dragging=false, ox=0, oy=0, snapped=false;
+  function center(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; }
+  function place(x, y) {
+    const rect = canvas.getBoundingClientRect();
+    const px = (x - rect.left) / rect.width * 100;
+    const py = (y - rect.top) / rect.height * 100;
+    drag.style.left = px + '%'; drag.style.top = py + '%';
+  }
+  function start(e){ dragging=true; const c = center(drag); ox = e.clientX - c.x; oy = e.clientY - c.y; drag.style.transition='none'; drag.classList.remove('snapped'); tgt.classList.remove('locked'); snapped=false; }
+  function move(e){ if(!dragging) return;
+    place(e.clientX - ox, e.clientY - oy);
+    const dc = center(drag), tc = center(tgt);
+    const dist = Math.hypot(dc.x-tc.x, dc.y-tc.y);
+    tgt.classList.toggle('hot', dist < SNAP * 2 && dist > SNAP);
+    if (dist < SNAP && !snapped) snapTo();
+  }
+  function end(){ dragging=false; }
+  function snapTo() {
+    snapped=true;
+    const rect = canvas.getBoundingClientRect(), tc = center(tgt);
+    const px = (tc.x - rect.left) / rect.width * 100;
+    const py = (tc.y - rect.top) / rect.height * 100;
+    drag.style.transition='left 200ms cubic-bezier(.4,1.7,.4,1), top 200ms cubic-bezier(.4,1.7,.4,1), box-shadow 240ms ease, border-color 240ms ease';
+    drag.style.left = px + '%'; drag.style.top = py + '%';
+    drag.classList.add('snapped'); tgt.classList.remove('hot'); tgt.classList.add('locked');
+    if (navigator.vibrate) navigator.vibrate(14);
+    // <!-- catnip:hook name="onSnap" -->
+    window.dispatchEvent(new CustomEvent('catnip:snap'));
+  }
+  function reset(){ drag.style.left='50%'; drag.style.top='22%'; drag.classList.remove('snapped'); tgt.classList.remove('hot','locked'); snapped=false; }
+  drag.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.getElementById('reset').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

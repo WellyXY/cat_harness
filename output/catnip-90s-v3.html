@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CATNIP</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#c9a24f; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .progress-pct { font-family:'PP Neue Montreal', sans-serif; font-size:12px; color:var(--ink-mute); letter-spacing:0.04em; font-variant-numeric:tabular-nums; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:4; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .reveal, .scratch-top { position:absolute; inset:0; }
+  .reveal svg, .reveal img, .scratch-top svg, .scratch-top img { width:100%; height:100%; object-fit:cover; display:block; }
+  .scratch-canvas { position:absolute; inset:0; z-index:2; touch-action:none; cursor:crosshair; }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+
+  /* === catnip v3: scratch-card blueprint overrides applied === */
+  :root { --page-bg: #f4f1ec; --ink-deep: #0a0a0a; }
+  body { background: #0a0907; }
+  .canvas {
+    background: var(--page-bg);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.4);
+    margin: 7% 22px 6% !important;
+  }
+  /* photo well */
+  .reveal, .scratch-top { margin: 11.5% 5%; border-radius: 0 !important; }
+  .scratch-canvas { margin: 11.5% 5%; }
+  /* masthead band */
+  .masthead {
+    position: absolute; top: 0; left: 0; right: 0; height: 11%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--page-bg);
+    z-index: 6;
+    font-family: 'Helvetica Neue', Helvetica, 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: clamp(34px, 9vw, 56px);
+    letter-spacing: 0.02em;
+    color: var(--ink-deep);
+    text-transform: uppercase;
+  }
+  /* footer tag */
+  .issue-tag {
+    position: absolute; bottom: 3.5%; right: 7%;
+    z-index: 6;
+    font-family: 'Helvetica Neue', Helvetica, sans-serif;
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-deep);
+  }
+  /* override: suppress progress percentage display */
+  .progress-pct { display: none !important; }
+  /* hide template's native title bubble — masthead replaces it */
+  .title { display: none; }
+  /* hint sits in deep ink on cream */
+  .header .eyebrow { color: rgba(10,10,10,0.32); }
+  .reset { color: rgba(10,10,10,0.4); }
+  .reset:hover { color: var(--ink-deep); }
+  .footer { color: rgba(10,10,10,0.5); }
+  .hint { color: rgba(10,10,10,0.5); font-family: 'Helvetica Neue', Helvetica, sans-serif; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+  /* page warm sepia ramp tied to progress (CSS variable from template) */
+  .canvas { filter: sepia(calc(var(--scratch-progress, 0) * 0.08)); transition: filter 320ms ease; }
+  /* release hint when revealed */
+  .release-hint {
+    position: absolute; left: 0; right: 0; bottom: 13%;
+    text-align: center; z-index: 6;
+    font-family: 'Helvetica Neue', Helvetica, sans-serif;
+    font-weight: 300; font-size: 12px; letter-spacing: 0.32em;
+    color: rgba(10,10,10,0.4);
+    opacity: 0; transition: opacity 600ms ease 200ms;
+    pointer-events: none;
+  }
+  .canvas.revealed .release-hint { opacity: 1; }
+  /* <!-- override applied: CK editorial wrap + lottery chrome suppressed + progress counter hidden + restrained haptic palette --> */
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Scratch</span><span class="progress-pct" id="pct">0%</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <!-- catnip v3: scratch-card with CK editorial overrides -->
+      <div class="masthead">CATNIP</div>
+      <div class="issue-tag">Catnip Issue · 01 · '96</div>
+      <div class="release-hint">PRESENCE</div>
+
+      <h1 class="title">CATNIP</h1>
+      <div class="reveal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6c3726"/>
+      <stop offset="55%" stop-color="#b9492a"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="628"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · s1_revealed</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Same subject, same composition, same</tspan><tspan x="48" dy="36">crop as the BEFORE plate — but the</tspan><tspan x="48" dy="36">portrait is now warmed into muted</tspan><tspan x="48" dy="36">sepia. Skin tone shifted to #c6a78a,</tspan><tspan x="48" dy="36">shirt to #2a2622, background tint to</tspan><tspan x="48" dy="36">#ebe2d0. Tri-X grain preserved,</tspan><tspan x="48" dy="36">contrast slightly softened. Across the</tspan><tspan x="48" dy="36">lower third of the portrait, a</tspan><tspan x="48" dy="36">two-line Helvetica Light pull-quote</tspan><tspan x="48" dy="36">drops in: '靜物 // is also a kind of</tspan><tspan x="48" dy="36">gesture.' in 22pt with hairline</tspan><tspan x="48" dy="36">letter-spacing, deep black,</tspan><tspan x="48" dy="36">justified-left along the inner gutter.</tspan><tspan x="48" dy="36">Editorial feel: turning to the</tspan><tspan x="48" dy="36">editor's note inside a 1996 Calvin</tspan><tspan x="48" dy="36">Klein editorial. Warm but restrained —</tspan><tspan x="48" dy="36">no saturation pop, just a tonal</tspan><tspan x="48" dy="36">warmth. Archival print feel.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      <div class="scratch-top" id="topwrap" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#805c16"/>
+      <stop offset="55%" stop-color="#95381c"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="2891"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · s0_resting</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Studio portrait of a 25-year-old East</tspan><tspan x="48" dy="36">Asian man, close-up from sternum to</tspan><tspan x="48" dy="36">crown, looking just past camera with a</tspan><tspan x="48" dy="36">quiet, unposed expression. Mario</tspan><tspan x="48" dy="36">Sorrenti × Calvin Klein 1993-1996</tspan><tspan x="48" dy="36">editorial register. Single soft</tspan><tspan x="48" dy="36">window-key from camera-left at 60°,</tspan><tspan x="48" dy="36">gentle falloff to a clean off-white</tspan><tspan x="48" dy="36">seamless backdrop (#f4f1ec).</tspan><tspan x="48" dy="36">Hasselblad 80mm-equivalent on medium</tspan><tspan x="48" dy="36">format, square crop forced into a</tspan><tspan x="48" dy="36">832×1280 vertical frame. Skin matte,</tspan><tspan x="48" dy="36">no styling product, hair tousled.</tspan><tspan x="48" dy="36">Plain matte-black ribbed crew-neck.</tspan><tspan x="48" dy="36">High-contrast monochrome — pure white</tspan><tspan x="48" dy="36">highlights (#fdfcfa), rich black</tspan><tspan x="48" dy="36">shadows (#0a0a0a), no lifted</tspan><tspan x="48" dy="36">mid-tones; subtle Tri-X 400 push</tspan><tspan x="48" dy="36">grain. Composition centered,</tspan><tspan x="48" dy="36">restrained, intimate. No props, no</tspan><tspan x="48" dy="36">smile, no eye contact. Magazine cover</tspan><tspan x="48" dy="36">quality, archival print feel.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      <canvas class="scratch-canvas" id="cv"></canvas>
+    </main>
+    <footer class="footer"><div class="hint">刮開揭曉</div></footer>
+  </div>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), canvas = document.getElementById('canvas'), pct = document.getElementById('pct'), stage = document.getElementById('stage');
+  const ctx = cv.getContext('2d');
+  let drawing=false, last=null, revealed=false;
+  const RADIUS = 36;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    cv.width = r.width * (window.devicePixelRatio||1);
+    cv.height = r.height * (window.devicePixelRatio||1);
+    cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
+    ctx.setTransform(devicePixelRatio||1, 0, 0, devicePixelRatio||1, 0, 0);
+    paintTop();
+  }
+  function paintTop() {
+    // render the scratch_top SVG into the canvas as a solid texture
+    const top = document.querySelector('.scratch-top svg');
+    if (top) {
+      const svg = new XMLSerializer().serializeToString(top);
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, cv.clientWidth, cv.clientHeight);
+      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    } else {
+      // fallback: gradient
+      const g = ctx.createLinearGradient(0, 0, cv.clientWidth, cv.clientHeight);
+      g.addColorStop(0, '#3a2a14'); g.addColorStop(1, '#0a0907');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight);
+    }
+  }
+  function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function erase(a, b) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = RADIUS * 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.restore();
+  }
+  function start(e) { if (revealed) return; drawing=true; last=pos(e); erase(last, last); }
+  function move(e) { if (!drawing) return; const p = pos(e); erase(last, p); last = p; measure(); }
+  function end() { drawing=false; last=null; measure(); }
+  function measure() {
+    const img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    let cleared = 0;
+    for (let i = 3; i < img.length; i += 4 * 16) if (img[i] === 0) cleared++;
+    const total = img.length / (4 * 16);
+    const p = cleared / total;
+    pct.textContent = Math.round(p * 100) + '%'; stage.style.setProperty('--scratch-progress', p.toFixed(3));
+    if (p > 0.55 && !revealed) reveal();
+  }
+  function reveal() {
+    revealed=true;
+    stage.classList.add('revealed');
+    cv.style.transition = 'opacity 600ms ease'; cv.style.opacity = '0';
+    if (navigator.vibrate) navigator.vibrate([8, 24, 12]);  // catnip v3 override: restrained reveal haptic
+    // <!-- catnip:hook name="onReveal" -->
+    window.dispatchEvent(new CustomEvent('catnip:scratch:revealed'));
+  }
+  function reset() { revealed=false; cv.style.transition='none'; cv.style.opacity='1'; paintTop(); pct.textContent='0%'; }
+
+  cv.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  window.addEventListener('resize', resize);
+  document.getElementById('reset').addEventListener('click', reset);
+  resize();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>撕碎瞬間</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#e94c2b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:3; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .underneath { position:absolute; inset:0; filter:saturate(1.05) brightness(0.92); }
+  .underneath svg, .underneath img { width:100%; height:100%; object-fit:cover; display:block; }
+  .top {
+    --tear: 0;
+    position:absolute; inset:0;
+    transform-origin:center top;
+    /* split into two halves visually via clip-path */
+  }
+  .top .half {
+    position:absolute; top:0; bottom:0;
+    width:50%;
+    overflow:hidden;
+    transition:transform 0ms linear;
+  }
+  .top .half.left  { left:0;  transform:translate(calc(var(--tear) * -16%), calc(var(--tear) * 6%)) rotate(calc(var(--tear) * -7deg)); clip-path:polygon(0 0, 100% 0, 96% 6%, 100% 12%, 95% 18%, 100% 24%, 96% 30%, 100% 36%, 95% 42%, 100% 48%, 96% 54%, 100% 60%, 95% 66%, 100% 72%, 96% 78%, 100% 84%, 95% 90%, 100% 96%, 0 100%); }
+  .top .half.right { right:0; transform:translate(calc(var(--tear) * 16%),  calc(var(--tear) * 6%)) rotate(calc(var(--tear) *  7deg)); clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 4% 96%, 0 90%, 4% 84%, 0 78%, 4% 72%, 0 66%, 4% 60%, 0 54%, 4% 48%, 0 42%, 4% 36%, 0 30%, 4% 24%, 0 18%, 4% 12%, 0 6%); }
+  .top .half svg, .top .half img { width:200%; height:100%; object-fit:cover; display:block; }
+  .top .half.right svg, .top .half.right img { transform:translateX(-50%); }
+  .perforation {
+    position:absolute; left:50%; top:0; bottom:0; transform:translateX(-50%);
+    width:14px;
+    background:linear-gradient(180deg, transparent 0 4px, rgba(255,255,255,0.55) 4px 12px, transparent 12px 24px) repeat-y;
+    background-size:14px 24px;
+    pointer-events:auto; cursor:grab;
+    opacity:calc(1 - var(--tear));
+    z-index:4;
+  }
+  .completion {
+    position:absolute; left:50%; bottom:24px; transform:translateX(-50%);
+    font-family:'PP Neue Montreal', sans-serif; font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--accent);
+    opacity:0; z-index:5;
+    transition:opacity 400ms ease;
+  }
+  .stage.torn .completion { opacity:1; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Tear</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">撕碎瞬間</h1>
+      <div class="underneath"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c02a24"/>
+      <stop offset="55%" stop-color="#5e230c"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="5282"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · s1_tearing</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Same Polaroid frame as s0 but</tspan><tspan x="48" dy="36">mid-tear: a diagonal split from</tspan><tspan x="48" dy="36">top-right to bottom-left, the LEFT</tspan><tspan x="48" dy="36">half rotates −8°, the RIGHT half</tspan><tspan x="48" dy="36">rotates +6°. The tear edge shows</tspan><tspan x="48" dy="36">visible paper-fibre texture —</tspan><tspan x="48" dy="36">irregular cellulose strands, faint</tspan><tspan x="48" dy="36">dust particles puffing outward at the</tspan><tspan x="48" dy="36">rip line. The white polaroid border</tspan><tspan x="48" dy="36">breaks along the tear with a</tspan><tspan x="48" dy="36">torn-paper jagged outline (not a clean</tspan><tspan x="48" dy="36">cut). The sepia photo content inside</tspan><tspan x="48" dy="36">is split into two halves that no</tspan><tspan x="48" dy="36">longer align. Drop-shadow under each</tspan><tspan x="48" dy="36">half has shifted to reflect the new</tspan><tspan x="48" dy="36">positions. Aged-paper backdrop</tspan><tspan x="48" dy="36">unchanged. Vintage 90s analog tonality</tspan><tspan x="48" dy="36">preserved. Composition centered in</tspan><tspan x="48" dy="36">832×1280 vertical.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      <div class="top" id="top">
+        <div class="half left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#893f2b"/>
+      <stop offset="55%" stop-color="#b72633"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="7371"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · s0_intact</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Single Polaroid 600 instant film</tspan><tspan x="48" dy="36">photo, slight 3° clockwise tilt, soft</tspan><tspan x="48" dy="36">drop-shadow on aged-paper backdrop</tspan><tspan x="48" dy="36">(#f0e9d8). Inside the polaroid window:</tspan><tspan x="48" dy="36">832×832 image area, vintage sepia</tspan><tspan x="48" dy="36">toning (#c8a577 highlights, #7a5832</tspan><tspan x="48" dy="36">mid, #2c1a0e shadow), subtle 6% film</tspan><tspan x="48" dy="36">grain, slight yellow chromatic shift</tspan><tspan x="48" dy="36">in highlights. Classic white Polaroid</tspan><tspan x="48" dy="36">600 frame with 8%-wider bottom strip;</tspan><tspan x="48" dy="36">on that bottom strip, a thin</tspan><tspan x="48" dy="36">handwritten cursive date in faded blue</tspan><tspan x="48" dy="36">ballpoint pen ('summer '94'). The</tspan><tspan x="48" dy="36">image inside shows a 25-year-old East</tspan><tspan x="48" dy="36">Asian man, three-quarter portrait,</tspan><tspan x="48" dy="36">soft-focus, mid-tone-heavy, looking</tspan><tspan x="48" dy="36">just past camera, matte umber skin</tspan><tspan x="48" dy="36">with warm sepia cast. No styling</tspan><tspan x="48" dy="36">product, hair tousled, plain</tspan><tspan x="48" dy="36">matte-black t-shirt. Shot as if</tspan><tspan x="48" dy="36">photographed by a 35mm at chest height</tspan><tspan x="48" dy="36">— domestic, intimate, found-photograph</tspan><tspan x="48" dy="36">energy. Mario Sorrenti casual-snapshot</tspan><tspan x="48" dy="36">aesthetic. Composition centered in</tspan><tspan x="48" dy="36">832×1280 vertical with margins to feel</tspan><tspan x="48" dy="36">like a polaroid on a desk.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+        <div class="half right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1280" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#893f2b"/>
+      <stop offset="55%" stop-color="#b72633"/>
+      <stop offset="100%" stop-color="#0a0907"/>
+    </linearGradient>
+    <radialGradient id="v" cx="50%" cy="48%" r="62%">
+      <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <filter id="g"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="7371"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect width="100%" height="100%" fill="url(#v)"/>
+  <rect width="100%" height="100%" filter="url(#g)"/>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.92)">
+    <text x="48" y="64" font-size="22" letter-spacing="6" font-weight="500">SEEDREAM MOCK</text>
+    <text x="48" y="92" font-size="13" letter-spacing="2" opacity="0.7">slot · s0_intact</text>
+  </g>
+  <g font-family="'PP Editorial New', Times, serif" fill="rgba(255,255,255,0.95)" font-size="28">
+    <text x="48" y="460"><tspan x="48" dy="0">Single Polaroid 600 instant film</tspan><tspan x="48" dy="36">photo, slight 3° clockwise tilt, soft</tspan><tspan x="48" dy="36">drop-shadow on aged-paper backdrop</tspan><tspan x="48" dy="36">(#f0e9d8). Inside the polaroid window:</tspan><tspan x="48" dy="36">832×832 image area, vintage sepia</tspan><tspan x="48" dy="36">toning (#c8a577 highlights, #7a5832</tspan><tspan x="48" dy="36">mid, #2c1a0e shadow), subtle 6% film</tspan><tspan x="48" dy="36">grain, slight yellow chromatic shift</tspan><tspan x="48" dy="36">in highlights. Classic white Polaroid</tspan><tspan x="48" dy="36">600 frame with 8%-wider bottom strip;</tspan><tspan x="48" dy="36">on that bottom strip, a thin</tspan><tspan x="48" dy="36">handwritten cursive date in faded blue</tspan><tspan x="48" dy="36">ballpoint pen ('summer '94'). The</tspan><tspan x="48" dy="36">image inside shows a 25-year-old East</tspan><tspan x="48" dy="36">Asian man, three-quarter portrait,</tspan><tspan x="48" dy="36">soft-focus, mid-tone-heavy, looking</tspan><tspan x="48" dy="36">just past camera, matte umber skin</tspan><tspan x="48" dy="36">with warm sepia cast. No styling</tspan><tspan x="48" dy="36">product, hair tousled, plain</tspan><tspan x="48" dy="36">matte-black t-shirt. Shot as if</tspan><tspan x="48" dy="36">photographed by a 35mm at chest height</tspan><tspan x="48" dy="36">— domestic, intimate, found-photograph</tspan><tspan x="48" dy="36">energy. Mario Sorrenti casual-snapshot</tspan><tspan x="48" dy="36">aesthetic. Composition centered in</tspan><tspan x="48" dy="36">832×1280 vertical with margins to feel</tspan><tspan x="48" dy="36">like a polaroid on a desk.</tspan></text>
+  </g>
+  <g font-family="'PP Neue Montreal', Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.55)" font-size="13" letter-spacing="2">
+    <text x="48" y="1232">832 × 1280</text>
+  </g>
+</svg>
+</div>
+      </div>
+      <div class="perforation" id="perf"></div>
+      <div class="completion">已成兩半</div>
+    </main>
+    <footer class="footer"><div class="hint">沿線撕開</div></footer>
+  </div>
+<script>
+(() => {
+  const stage=document.getElementById('stage'), top=document.getElementById('top'), perf=document.getElementById('perf');
+  let dragging=false, sy=0, total=0, torn=false;
+  function start(e){ if (torn) return; dragging=true; sy=e.clientY; total=0; }
+  function move(e){ if(!dragging) return;
+    total += Math.abs(e.clientY - sy); sy = e.clientY;
+    const t = Math.min(total / 380, 1);
+    top.style.setProperty('--tear', t.toFixed(3));
+    if (t >= 1 && !torn) tear();
+  }
+  function end(){ if(!dragging) return; dragging=false;
+    if (!torn) {
+      // ease back
+      const startVal = parseFloat(getComputedStyle(top).getPropertyValue('--tear')) || 0;
+      const startT = performance.now(); const DUR = 320;
+      function ease(){
+        const t = Math.min((performance.now()-startT)/DUR, 1);
+        top.style.setProperty('--tear', (startVal * (1-t)).toFixed(3));
+        if (t < 1) requestAnimationFrame(ease);
+      }
+      ease();
+    }
+  }
+  function tear(){
+    torn=true; stage.classList.add('torn');
+    top.style.setProperty('--tear', 1.4);
+    top.querySelectorAll('.half').forEach(h => h.style.transition = 'transform 700ms cubic-bezier(.3,.4,.6,1), opacity 700ms ease');
+    setTimeout(()=>{ top.querySelectorAll('.half').forEach(h => h.style.opacity = '0.0'); }, 400);
+    if (navigator.vibrate) navigator.vibrate([8, 18, 22]);
+    // <!-- catnip:hook name="onTear" -->
+    window.dispatchEvent(new CustomEvent('catnip:tear'));
+  }
+  function reset(){ torn=false; stage.classList.remove('torn'); top.style.setProperty('--tear', 0); top.querySelectorAll('.half').forEach(h => { h.style.transition=''; h.style.opacity='1'; }); }
+  perf.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.getElementById('reset').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

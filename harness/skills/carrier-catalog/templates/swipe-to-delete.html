@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{title}}</title>
+<style>
+  :root { --ink:#f6f3ec; --ink-mute:rgba(246,243,236,0.55); --bg:#0a0907; --accent:#ff3b6b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--ink); font-family:'PP Editorial New', Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .stage { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; }
+  .header { padding:18px 22px 6px; display:flex; justify-content:space-between; z-index:3; }
+  .eyebrow { font-family:'PP Neue Montreal', sans-serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-mute); }
+  .reset { border:none; background:transparent; color:var(--ink-mute); font:13px/1 inherit; cursor:pointer; }
+  .canvas { position:relative; margin:4px 22px; border-radius:18px; overflow:hidden; background:#111; display:grid; place-items:center; }
+  .title { position:absolute; left:22px; right:22px; top:24px; font-size:clamp(28px, 7.5vw, 42px); letter-spacing:-0.02em; z-index:2; text-shadow:0 2px 18px rgba(0,0,0,0.45); pointer-events:none; }
+  .row {
+    position:relative; width:88%; max-width:520px; aspect-ratio:3/2;
+    border-radius:14px; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,0.5);
+  }
+  .row-bg-delete {
+    position:absolute; inset:0;
+    background:linear-gradient(90deg, transparent 0%, rgba(255,59,107,0.0) 30%, var(--accent) 100%);
+    display:flex; align-items:center; justify-content:flex-end; padding-right:24px;
+    font-family:'PP Neue Montreal', sans-serif; font-size:12px; letter-spacing:0.22em; text-transform:uppercase; color:#fff; opacity:0;
+    transition:opacity 200ms ease;
+  }
+  .row-fg {
+    position:absolute; inset:0;
+    background:#161616;
+    cursor:grab; will-change:transform;
+  }
+  .row-fg:active { cursor:grabbing; }
+  .row-fg svg, .row-fg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .row.threshold .row-bg-delete { opacity:1; }
+  .footer { padding:12px 22px 22px; text-align:center; z-index:3; }
+  .hint { font-family:'PP Neue Montreal', sans-serif; font-size:13px; letter-spacing:0.06em; color:var(--ink-mute); }
+  .gone { animation:goAway 480ms cubic-bezier(.4,.05,.7,1) forwards; }
+  @keyframes goAway {
+    0% { transform:translateX(var(--dx, -120px)); opacity:1; }
+    100% { transform:translateX(-130%); opacity:0; }
+  }
+  .trail { position:absolute; pointer-events:none; width:6px; height:6px; border-radius:50%; background:var(--accent); animation:trailFade 600ms ease forwards; }
+  @keyframes trailFade { to { opacity:0; transform:translate(var(--tx, -60px), var(--ty, 0)) scale(0.3); } }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="header"><span class="eyebrow">Catnip · Swipe to Delete</span><button class="reset" id="reset">Reset</button></header>
+    <main class="canvas" id="canvas">
+      <h1 class="title">{{title}}</h1>
+      <div class="row" id="row">
+        <div class="row-bg-delete">{{delete_label}}</div>
+        <div class="row-fg" id="fg">{{item_image}}</div>
+      </div>
+    </main>
+    <footer class="footer"><div class="hint">{{hint}}</div></footer>
+  </div>
+<script>
+(() => {
+  const fg=document.getElementById('fg'), row=document.getElementById('row'), canvas=document.getElementById('canvas');
+  const THRESH = 140;
+  let dragging=false, sx=0, dx=0, gone=false;
+  function start(e){ if (gone) return; dragging=true; sx=e.clientX; fg.style.transition='none'; }
+  function move(e){ if(!dragging) return; dx=Math.min(0, e.clientX-sx); fg.style.transform=`translateX(${dx}px)`;
+    row.classList.toggle('threshold', dx <= -THRESH); }
+  function end(){ if(!dragging) return; dragging=false;
+    if (dx <= -THRESH) { dismiss(); }
+    else { fg.style.transition='transform 260ms cubic-bezier(.2,.8,.2,1.1)'; fg.style.transform='translateX(0)'; row.classList.remove('threshold'); }
+  }
+  function dismiss(){
+    gone=true;
+    fg.style.setProperty('--dx', dx + 'px');
+    fg.classList.add('gone');
+    // trail particles
+    const rect = fg.getBoundingClientRect();
+    for (let i=0; i<8; i++) {
+      const p = document.createElement('div'); p.className='trail';
+      p.style.left = rect.right - 30 + 'px'; p.style.top = rect.top + rect.height/2 + (Math.random()*40-20) + 'px';
+      p.style.setProperty('--tx', -(80 + Math.random()*80) + 'px');
+      p.style.setProperty('--ty', (Math.random()*40 - 20) + 'px');
+      document.body.appendChild(p); setTimeout(()=>p.remove(), 700);
+    }
+    if (navigator.vibrate) navigator.vibrate([6, 18, 6]);
+    // <!-- catnip:hook name="onDelete" -->
+    window.dispatchEvent(new CustomEvent('catnip:delete'));
+  }
+  function reset(){ gone=false; fg.classList.remove('gone'); fg.style.transition='transform 280ms ease'; fg.style.transform='translateX(0)'; row.classList.remove('threshold'); }
+  fg.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.getElementById('reset').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>
